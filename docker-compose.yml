@@ -1,0 +1,22 @@
+version: '3.8'
+
+services:
+  syncore-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: syncore-speech-intelligence
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - SYNCORE_API_KEYS=${SYNCORE_API_KEYS:?Set SYNCORE_API_KEYS in your environment or .env file}
+      - WHISPER_MODEL=base.en
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

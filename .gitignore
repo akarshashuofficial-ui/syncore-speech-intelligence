@@ -1,0 +1,22 @@
+# Python environments and bytecode
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Tooling and test artifacts
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Downloaded model caches and audio fixtures
+.cache/
+models/
+*.wav
+*.mp3

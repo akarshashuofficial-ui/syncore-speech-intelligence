@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Syncore — Real-Time AI Speech & Emotion Intelligence</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #090d16;
+            --bg-card: rgba(23, 32, 54, 0.6);
+            --border-card: rgba(255, 255, 255, 0.08);
+            --accent-glow: #6366f1;
+            --accent-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --happy-color: #10b981;
+            --neutral-color: #64748b;
+            --sad-color: #3b82f6;
+            --angry-color: #ef4444;
+            --fearful-color: #8b5cf6;
+            --surprised-color: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem 1rem;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 85% 85%, rgba(168, 85, 247, 0.12) 0%, transparent 40%);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.35rem 0.9rem;
+            border-radius: 9999px;
+            background: rgba(99, 102, 241, 0.12);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            color: #818cf8;
+            font-size: 0.85rem;
+            font-weight: 500;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 0.75rem;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            font-size: 1.05rem;
+        }
+
+        .glass-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-card);
+            border-radius: 1.25rem;
+            padding: 1.75rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .btn-stream {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.85rem 2rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            font-family: inherit;
+            color: white;
+            background: var(--accent-gradient);
+            border: none;
+            border-radius: 0.85rem;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-stream:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(99, 102, 241, 0.6);
+        }
+
+        .btn-stream.active {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            box-shadow: 0 4px 20px rgba(239, 68, 68, 0.4);
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: var(--neutral-color);
+            transition: all 0.3s ease;
+        }
+
+        .dot.active {
+            background-color: #10b981;
+            box-shadow: 0 0 12px #10b981;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.15); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.8; }
+        }
+
+        canvas#waveform {
+            width: 100%;
+            height: 70px;
+            border-radius: 0.75rem;
+            background: rgba(15, 23, 42, 0.6);
+            margin-top: 1rem;
+        }
+
+        .transcript-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .transcript-header h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .transcript-feed {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            max-height: 420px;
+            overflow-y: auto;
+            padding-right: 0.5rem;
+        }
+
+        .transcript-feed::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .transcript-feed::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 3px;
+        }
+
+        .speech-card {
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 0.85rem;
+            padding: 1rem 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            animation: slideIn 0.3s ease-out forwards;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .speech-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .emotion-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 0.5rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+        }
+
+        .emotion-HAPPY { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .emotion-NEUTRAL { background: rgba(100, 116, 139, 0.15); color: #94a3b8; border: 1px solid rgba(100, 116, 139, 0.3); }
+        .emotion-SAD { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
+        .emotion-ANGRY { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+        .emotion-SURPRISED { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+        .emotion-FEARFUL { background: rgba(139, 92, 246, 0.15); color: #c084fc; border: 1px solid rgba(139, 92, 246, 0.3); }
+
+        .time-tag {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .speech-text {
+            font-size: 1.1rem;
+            line-height: 1.5;
+            color: #f1f5f9;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="badge">WebSocket Streaming Engine</div>
+        <h1>Syncore AI Platform</h1>
+        <p class="subtitle">Live Speech-to-Text & Speaker Emotion Intelligence</p>
+    </header>
+
+    <div class="glass-card">
+        <div class="controls">
+            <button id="toggleBtn" class="btn-stream">
+                <span id="btnIcon">🎤</span>
+                <span id="btnText">Start Microphone Streaming</span>
+            </button>
+            <div class="status-indicator">
+                <div id="statusDot" class="dot"></div>
+                <span id="statusText">Disconnected</span>
+            </div>
+        </div>
+
+        <canvas id="waveform"></canvas>
+    </div>
+
+    <div class="glass-card">
+        <div class="transcript-header">
+            <h2>Real-Time Captions & Emotion Output</h2>
+            <span id="segmentCount" class="time-tag">0 segments</span>
+        </div>
+
+        <div id="transcriptFeed" class="transcript-feed">
+            <div id="emptyState" class="empty-state">
+                <p>Click "Start Microphone Streaming" and speak into your microphone.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let isStreaming = false;
+    let ws = null;
+    let audioContext = null;
+    let mediaStream = null;
+    let scriptProcessor = null;
+
+    const toggleBtn = document.getElementById('toggleBtn');
+    const btnText = document.getElementById('btnText');
+    const btnIcon = document.getElementById('btnIcon');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const transcriptFeed = document.getElementById('transcriptFeed');
+    const emptyState = document.getElementById('emptyState');
+    const segmentCount = document.getElementById('segmentCount');
+
+    // Waveform visualization
+    const canvas = document.getElementById('waveform');
+    const canvasCtx = canvas.getContext('2d');
+    let analyser = null;
+    let dataArray = null;
+
+    function resizeCanvas() {
+        canvas.width = canvas.clientWidth;
+        canvas.height = canvas.clientHeight;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    function drawWaveform() {
+        if (!isStreaming || !analyser) {
+            canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+            return;
+        }
+
+        requestAnimationFrame(drawWaveform);
+        analyser.getByteTimeDomainData(dataArray);
+
+        canvasCtx.fillStyle = 'rgba(15, 23, 42, 0.4)';
+        canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+
+        canvasCtx.lineWidth = 2;
+        canvasCtx.strokeStyle = '#818cf8';
+        canvasCtx.beginPath();
+
+        const sliceWidth = canvas.width * 1.0 / dataArray.length;
+        let x = 0;
+
+        for (let i = 0; i < dataArray.length; i++) {
+            const v = dataArray[i] / 128.0;
+            const y = v * canvas.height / 2;
+
+            if (i === 0) {
+                canvasCtx.moveTo(x, y);
+            } else {
+                canvasCtx.lineTo(x, y);
+            }
+
+            x += sliceWidth;
+        }
+
+        canvasCtx.lineTo(canvas.width, canvas.height / 2);
+        canvasCtx.stroke();
+    }
+
+    let count = 0;
+
+    toggleBtn.addEventListener('click', async () => {
+        if (!isStreaming) {
+            await startStreaming();
+        } else {
+            stopStreaming();
+        }
+    });
+
+    async function startStreaming() {
+        try {
+            // Establish WebSocket connection
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws/stream?sample_rate=16000&sample_format=int16`;
+            
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = async () => {
+                statusDot.classList.add('active');
+                statusText.innerText = 'Connected & Streaming';
+                toggleBtn.classList.add('active');
+                btnText.innerText = 'Stop Streaming';
+                btnIcon.innerText = '🛑';
+                isStreaming = true;
+
+                // Request microphone access
+                mediaStream = await navigator.mediaDevices.getUserMedia({ audio: { sampleRate: 16000, channelCount: 1 } });
+                
+                audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+                const source = audioContext.createMediaStreamSource(mediaStream);
+
+                analyser = audioContext.createAnalyser();
+                analyser.fftSize = 2048;
+                dataArray = new Uint8Array(analyser.fftSize);
+                source.connect(analyser);
+
+                // Script processor for capturing audio buffer frames
+                scriptProcessor = audioContext.createScriptProcessor(4096, 1, 1);
+                source.connect(scriptProcessor);
+                scriptProcessor.connect(audioContext.destination);
+
+                scriptProcessor.onaudioprocess = (e) => {
+                    if (!isStreaming || ws.readyState !== WebSocket.OPEN) return;
+
+                    const inputData = e.inputBuffer.getChannelData(0);
+                    // Convert Float32 (-1.0 to 1.0) to Int16 PCM (-32768 to 32767)
+                    const pcmInt16 = new Int16Array(inputData.length);
+                    for (let i = 0; i < inputData.length; i++) {
+                        let s = Math.max(-1, Math.min(1, inputData[i]));
+                        pcmInt16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+                    }
+
+                    ws.send(pcmInt16.buffer);
+                };
+
+                drawWaveform();
+            };
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                if (data.type === 'result') {
+                    renderResult(data);
+                }
+            };
+
+            ws.onerror = (err) => {
+                console.error('WebSocket Error:', err);
+            };
+
+            ws.onclose = () => {
+                stopStreaming();
+            };
+
+        } catch (err) {
+            alert('Failed to access microphone or WebSocket server: ' + err.message);
+            stopStreaming();
+        }
+    }
+
+    function stopStreaming() {
+        isStreaming = false;
+
+        if (scriptProcessor) {
+            scriptProcessor.disconnect();
+            scriptProcessor = null;
+        }
+        if (mediaStream) {
+            mediaStream.getTracks().forEach(track => track.stop());
+            mediaStream = null;
+        }
+        if (audioContext) {
+            audioContext.close();
+            audioContext = null;
+        }
+        if (ws) {
+            ws.close();
+            ws = null;
+        }
+
+        statusDot.classList.remove('active');
+        statusText.innerText = 'Disconnected';
+        toggleBtn.classList.remove('active');
+        btnText.innerText = 'Start Microphone Streaming';
+        btnIcon.innerText = '🎤';
+    }
+
+    function renderResult(data) {
+        if (emptyState) {
+            emptyState.style.display = 'none';
+        }
+
+        count++;
+        segmentCount.innerText = `${count} segments`;
+
+        const emotionClass = `emotion-${data.emotion}` || 'emotion-NEUTRAL';
+        const dateStr = new Date(data.timestamp * 1000).toLocaleTimeString();
+
+        const card = document.createElement('div');
+        card.className = 'speech-card';
+        card.innerHTML = `
+            <div class="speech-meta">
+                <span class="emotion-badge ${emotionClass}">
+                    🧠 ${data.emotion} (${Math.round(data.confidence * 100)}%)
+                </span>
+                <span class="time-tag">⏱️ ${data.duration_sec}s | ${dateStr}</span>
+            </div>
+            <div class="speech-text">🗣️ ${escapeHtml(data.text)}</div>
+        `;
+
+        transcriptFeed.prepend(card);
+    }
+
+    function escapeHtml(text) {
+        return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+</script>
+
+</body>
+</html>
